@@ -150,7 +150,7 @@ class DashboardController extends Controller
             'mdrrmo' => ['subtitle' => 'Keep an eye on incoming alerts.', 'label' => 'Open dispatch', 'href' => $url('dispatch.index')],
             'treasury' => ['subtitle' => 'Collections and reconciliation at a glance.', 'label' => 'Open the ledger', 'href' => $url('treasury.payments')],
             'admin' => ['subtitle' => 'Everything across the municipality, live.', 'label' => 'Command center', 'href' => $url('admin.command-center')],
-            default => ['subtitle' => 'Request documents, pay fees and stay informed.', 'label' => 'Request a document', 'href' => $url('documents.index')],
+            default => ['subtitle' => 'Request documents, pay fees and stay informed.', 'label' => 'Request a document', 'href' => $url('services.index')],
         };
 
         $props = [
