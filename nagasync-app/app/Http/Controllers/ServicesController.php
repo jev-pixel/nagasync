@@ -2,39 +2,27 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\DocumentRequirement;
+use App\Services\RequestFormData;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 /**
- * The Services page (the mobile bottom bar's "Services" tab). For citizens it also lists the
- * kinds of documents they can request, split into barangay and City Hall requests, read from
- * the same requirement records the Guide and the review queue use.
+ * The Services page (the mobile bottom bar's "Services" tab). For verified citizens it also carries
+ * the document request form, so a request can be started in a popup without leaving the page.
+ * The form data comes from the same builder the Documents page uses, so the two always agree.
  */
 class ServicesController extends Controller
 {
-    /**
-     * Document types handled at City Hall. PLACEHOLDER: replace with your real list, or with
-     * whatever ReviewAccess uses to decide which office handles a type.
-     */
-    private const CITY_HALL_TYPES = ['Business Permit'];
-
-    public function __invoke(Request $request)
+    public function __invoke(Request $request, RequestFormData $form)
     {
-        $types = ['barangay' => [], 'city_hall' => []];
+        $user = $request->user();
 
-        if ($request->user()->role === 'citizen') {
-            DocumentRequirement::active()
-                ->selectRaw('document_type, count(*) as requirements')
-                ->groupBy('document_type')
-                ->orderBy('document_type')
-                ->get()
-                ->each(function ($row) use (&$types) {
-                    $level = in_array($row->document_type, self::CITY_HALL_TYPES, true) ? 'city_hall' : 'barangay';
-                    $types[$level][] = ['type' => $row->document_type, 'requirements' => (int) $row->requirements];
-                });
-        }
+        // Same rule as the `resident.verified` middleware that guards POST /documents:
+        // only verified residents can submit, so only they are sent the form.
+        $canRequest = $user->role === 'citizen' && $user->resident_verified_at !== null;
 
-        return Inertia::render('Services', ['requestTypes' => $types]);
+        return Inertia::render('Services', [
+            'requestForm' => $canRequest ? $form->for($user) : null,
+        ]);
     }
 }
