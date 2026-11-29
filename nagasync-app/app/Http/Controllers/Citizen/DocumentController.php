@@ -7,6 +7,7 @@ use App\Models\DocumentRequest;
 use App\Models\DocumentRequirement;
 use App\Models\RequestAttachment;
 use App\Services\DocumentFeeCalculator;
+use App\Services\RequestFormData;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
@@ -22,31 +23,9 @@ class DocumentController extends Controller
     private const FILE_RULES = ['file', 'mimes:jpg,jpeg,png,pdf', 'max:5120']; // 5 MB
     private const EDITABLE   = ['pending', 'processing', 'needs_resubmission'];
 
-    public function index(Request $request, DocumentFeeCalculator $fees)
+    public function index(Request $request, RequestFormData $form)
     {
         $user = $request->user();
-
-        $requirements = DocumentRequirement::active()->orderBy('sort_order')->get();
-
-        // For every "issued document" requirement: which of the resident's approved documents
-        // could satisfy it, and whether one is already on its way.
-        $linkable   = [];
-        $inProgress = [];
-        foreach ($requirements->where('kind', DocumentRequirement::KIND_ISSUED) as $r) {
-            $linkable[$r->id] = DocumentRequest::usableFor($user->id, $r->satisfied_by_type, $r->max_age_days)
-                ->limit(5)->get()
-                ->map(fn ($d) => [
-                    'id'              => $d->id,
-                    'tracking_number' => $d->tracking_number,
-                    'document_type'   => $d->document_type,
-                    'issued_at'       => ($d->issued_at ?? $d->updated_at)?->toDateString(),
-                ])->values();
-
-            $inProgress[$r->id] = $user->documentRequests()
-                ->where('document_type', $r->satisfied_by_type)
-                ->whereIn('status', self::EDITABLE)
-                ->latest('id')->first(['id', 'tracking_number', 'status']);
-        }
 
         $docs = $user->documentRequests()
             ->with(['attachments.linkedDocument', 'attachments.requirement'])
@@ -73,30 +52,14 @@ class DocumentController extends Controller
                     ])->values(),
                 ]);
 
-        return Inertia::render('Citizen/Documents/Index', [
-            'groups'       => [
-                'barangay' => DocumentRequest::BARANGAY_TYPES,
-                'city'     => DocumentRequest::CITY_TYPES,
-            ],
-            // Types where the business itself is the purpose: the page skips "What is it for?"
-            'purposeless'  => DocumentRequest::PURPOSELESS_TYPES,
-            // Per type: the purposes a citizen picks from (with their fee) and the details asked for
-            'purposes'     => collect(DocumentRequest::TYPES)
-                ->mapWithKeys(fn ($t) => [$t => collect($fees->purposes($t))
-                    ->map(fn ($p, $k) => [
-                        'key' => $k, 'label' => $p['label'], 'fee' => (float) $p['fee'], 'student' => (bool) ($p['student'] ?? false),
-                    ])->values()->all()])
-                ->filter(fn ($p) => $p !== [])->all(),
-            'personalFields' => config('nagasync_documents.personal_info'),
-            'requirements' => $requirements
-                ->map(fn ($r) => $r->only([
-                    'id', 'document_type', 'name', 'description', 'is_required',
-                    'kind', 'satisfied_by_type', 'allow_upload_fallback', 'max_age_days', 'purpose_keys',
-                ]))
-                ->groupBy('document_type'),
-            'linkable'     => (object) $linkable,
-            'inProgress'   => (object) $inProgress,
-            'documents'    => $docs,
+        // ?type=Barangay Clearance opens the form on that document (links from elsewhere in the app)
+        $type = $request->query('type');
+
+        // The form's own data (types, requirements, purposes, reusable documents) comes from one
+        // shared builder, so this page and the popup on Services always show the same form.
+        return Inertia::render('Citizen/Documents/Index', $form->for($user) + [
+            'documents'      => $docs,
+            'preselect'      => is_string($type) && in_array($type, DocumentRequest::TYPES, true) ? $type : null,
             'convenienceFee' => (float) config('nagasync.convenience_fee') / 100, // centavos -> pesos
         ]);
     }
