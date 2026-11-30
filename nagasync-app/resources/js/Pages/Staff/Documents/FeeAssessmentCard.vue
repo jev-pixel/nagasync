@@ -1,13 +1,16 @@
 <script setup>
+/**
+ * Fee box on the file review page (Pages/Staff/Documents/FeeAssessmentCard.vue).
+ * `doc` is the request as the review page already has it. It needs:
+ * id, document_type, level, status, fee_total, fee_breakdown
+ */
 import { useForm } from '@inertiajs/vue3';
 import { Calculator } from 'lucide-vue-next';
 import { computed } from 'vue';
 
-// `doc` is the document request as the review page already has it. It needs:
-// id, document_type, level, status, fee_total, fee_breakdown
 const props = defineProps({ doc: { type: Object, required: true } });
 
-// Fee is frozen at submission for every other type: staff only enter what the citizen declares
+// Every other type has its fee frozen at submission: staff only enter what the resident declares
 const NEEDS_DECLARED = ['Business Permit (New)', 'Business Permit (Renewal)', 'Community Tax Certificate'];
 const ACCEPTS_CLEARANCE = ['Business Permit (New)', 'Business Permit (Renewal)'];
 const needsDeclared = computed(() => NEEDS_DECLARED.includes(props.doc.document_type));
@@ -29,61 +32,74 @@ const basisLabel = computed(() => ({
 const editable = computed(() => ['pending', 'processing', 'needs_resubmission'].includes(props.doc.status));
 const peso = (n) => new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(Number(n ?? 0));
 
+// An adjustment without its reason would be rejected by the server, so do not offer the button yet
+const adjustmentIncomplete = computed(() => form.adjustment !== '' && form.adjustment !== null && !String(form.adjustment_reason).trim());
+const cannotSubmit = computed(() => form.processing
+    || (needsDeclared.value ? form.declared_amount === '' : !form.adjustment)
+    || adjustmentIncomplete.value);
+
 const submit = () => form.post(route('staff.documents.assess', props.doc.id), { preserveScroll: true });
+
+const field = 'mt-1 w-full rounded-xl border-ns-mist text-sm focus:border-ns-violet focus:ring-ns-violet';
 </script>
 
 <template>
-    <section v-if="doc.level === 'city' || doc.fee_total != null" class="rounded-2xl bg-white p-4 ring-1 ring-gray-200">
-        <h3 class="flex items-center gap-2 font-bold text-[#3D2470]">
-            <Calculator class="h-5 w-5" /> Fee assessment
-        </h3>
+    <section v-if="doc.level === 'city' || doc.fee_total != null" aria-label="Fee assessment"
+             class="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5">
+        <h2 class="flex items-center gap-2 font-bold text-ns-ink">
+            <Calculator class="h-5 w-5" aria-hidden="true" /> Fee assessment
+        </h2>
 
-        <div v-if="doc.fee_total != null" class="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
-            <p class="font-semibold">Assessed: {{ peso(doc.fee_total) }}</p>
-            <ul v-if="doc.fee_breakdown?.lines?.length" class="mt-1 space-y-0.5">
+        <div v-if="doc.fee_total != null" class="mt-3 rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-900">
+            <p class="font-bold">Assessed: {{ peso(doc.fee_total) }}</p>
+            <ul v-if="doc.fee_breakdown?.lines?.length" class="mt-2 space-y-1">
                 <li v-for="l in doc.fee_breakdown.lines" :key="l.label" class="flex justify-between gap-3">
-                    <span>{{ l.label }}</span><span>{{ peso(l.amount) }}</span>
+                    <span>{{ l.label }}</span><span class="tabular-nums">{{ peso(l.amount) }}</span>
                 </li>
             </ul>
         </div>
-        <p v-else class="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+        <p v-else class="mt-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
             Not assessed yet. A document cannot be approved until its fee is set.
         </p>
 
-        <p v-if="!needsDeclared && doc.fee_total != null" class="mt-2 text-xs text-gray-500">
+        <p v-if="!needsDeclared && doc.fee_total != null" class="mt-3 text-xs text-slate-500">
             This fee was set from the schedule when the request was submitted.<template v-if="editable"> Use an adjustment below only with a reason.</template>
         </p>
 
-        <form v-if="editable" class="mt-3 space-y-3" @submit.prevent="submit">
+        <form v-if="editable" class="mt-4 space-y-4" @submit.prevent="submit">
             <div v-if="needsDeclared">
-                <label class="text-sm font-medium text-gray-700">{{ basisLabel }}</label>
-                <input v-model="form.declared_amount" type="number" min="0" step="0.01"
-                       class="mt-1 w-full rounded-xl border-gray-300 focus:border-[#3D2470] focus:ring-[#3D2470]" />
-                <p v-if="form.errors.declared_amount" class="mt-1 text-sm text-red-600">{{ form.errors.declared_amount }}</p>
+                <label for="fee-declared" class="text-sm font-semibold text-ns-ink">{{ basisLabel }}</label>
+                <input id="fee-declared" v-model="form.declared_amount" type="number" min="0" step="0.01" inputmode="decimal" :class="field" />
+                <p v-if="form.errors.declared_amount" role="alert" class="mt-1 text-sm text-red-600">{{ form.errors.declared_amount }}</p>
             </div>
 
             <div v-if="acceptsClearance">
-                <label class="text-sm font-medium text-gray-700">Barangay business clearance fee (₱, collected with the permit)</label>
-                <input v-model="form.barangay_clearance_fee" type="number" min="0" step="0.01"
-                       class="mt-1 w-full rounded-xl border-gray-300 focus:border-[#3D2470] focus:ring-[#3D2470]" />
-                <p v-if="form.errors.barangay_clearance_fee" class="mt-1 text-sm text-red-600">{{ form.errors.barangay_clearance_fee }}</p>
+                <label for="fee-clearance" class="text-sm font-semibold text-ns-ink">Barangay business clearance fee (₱, collected with the permit)</label>
+                <input id="fee-clearance" v-model="form.barangay_clearance_fee" type="number" min="0" step="0.01" inputmode="decimal" :class="field" />
+                <p v-if="form.errors.barangay_clearance_fee" role="alert" class="mt-1 text-sm text-red-600">{{ form.errors.barangay_clearance_fee }}</p>
             </div>
 
             <details class="text-sm">
-                <summary class="cursor-pointer font-medium text-[#3D2470]">Add an adjustment (optional)</summary>
-                <div class="mt-2 grid gap-2 sm:grid-cols-2">
-                    <input v-model="form.adjustment" type="number" step="0.01" placeholder="Amount (negative for a discount)"
-                           class="rounded-xl border-gray-300 focus:border-[#3D2470] focus:ring-[#3D2470]" />
-                    <input v-model="form.adjustment_reason" placeholder="Reason (required)"
-                           class="rounded-xl border-gray-300 focus:border-[#3D2470] focus:ring-[#3D2470]" />
+                <summary class="cursor-pointer rounded-lg font-semibold text-ns-violet focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-violet">Add an adjustment (optional)</summary>
+                <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                    <div>
+                        <label for="fee-adjust" class="sr-only">Adjustment amount (negative for a discount)</label>
+                        <input id="fee-adjust" v-model="form.adjustment" type="number" step="0.01" inputmode="decimal"
+                               placeholder="Amount (negative for a discount)" :class="field" />
+                    </div>
+                    <div>
+                        <label for="fee-reason" class="sr-only">Reason for the adjustment</label>
+                        <input id="fee-reason" v-model="form.adjustment_reason" placeholder="Reason (required)" :class="field" />
+                    </div>
                 </div>
-                <p v-if="form.errors.adjustment" class="mt-1 text-sm text-red-600">{{ form.errors.adjustment }}</p>
-                <p v-if="form.errors.adjustment_reason" class="mt-1 text-sm text-red-600">{{ form.errors.adjustment_reason }}</p>
+                <p v-if="adjustmentIncomplete" class="mt-1 text-xs text-amber-700">Add a reason to apply this adjustment.</p>
+                <p v-if="form.errors.adjustment" role="alert" class="mt-1 text-sm text-red-600">{{ form.errors.adjustment }}</p>
+                <p v-if="form.errors.adjustment_reason" role="alert" class="mt-1 text-sm text-red-600">{{ form.errors.adjustment_reason }}</p>
             </details>
 
-            <button :disabled="form.processing || (needsDeclared && form.declared_amount === '') || (!needsDeclared && !form.adjustment)"
-                    class="rounded-xl bg-[#3D2470] px-4 py-2 text-sm font-bold text-white disabled:opacity-40">
-                {{ !needsDeclared ? 'Apply adjustment' : doc.fee_total != null ? 'Reassess fee' : 'Assess fee' }}
+            <button :disabled="cannotSubmit"
+                    class="rounded-xl bg-ns-violet px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-violet focus-visible:ring-offset-2 disabled:opacity-40">
+                {{ form.processing ? 'Saving…' : !needsDeclared ? 'Apply adjustment' : doc.fee_total != null ? 'Reassess fee' : 'Assess fee' }}
             </button>
         </form>
     </section>

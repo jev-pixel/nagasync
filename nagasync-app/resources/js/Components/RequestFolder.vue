@@ -83,7 +83,12 @@ const statusText = computed(() => {
     }
     return statusInfo[props.doc.status]?.text ?? '';
 });
-const label = (s) => String(s ?? '').replace(/_/g, ' ');
+// Words a resident would use (the tracker below says the same things)
+const STATUS_LABEL = {
+    pending: 'Received', processing: 'Being reviewed', needs_resubmission: 'Needs your update',
+    approved: 'Approved', released: 'Issued', rejected: 'Not approved', revoked: 'Revoked',
+};
+const label = (s) => STATUS_LABEL[s] ?? String(s ?? '').replace(/_/g, ' ');
 
 const peso = (n) => new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(Number(n ?? 0));
 const canDownload = computed(() => props.doc.status === 'released' && props.doc.level === 'barangay');
@@ -174,7 +179,7 @@ function payOnline() {
                     </span>
                 </span>
                 <span class="flex shrink-0 flex-col items-end gap-2">
-                    <span :class="['rounded-full px-2.5 py-0.5 text-xs font-bold capitalize', statusInfo[doc.status]?.tone ?? 'bg-gray-100 text-gray-800']">{{ label(doc.status) }}</span>
+                    <span :class="['rounded-full px-2.5 py-0.5 text-xs font-bold', statusInfo[doc.status]?.tone ?? 'bg-gray-100 text-gray-800']">{{ label(doc.status) }}</span>
                     <ChevronDown :class="['h-5 w-5 text-gray-500 transition motion-reduce:transition-none', open ? 'rotate-180' : '']" aria-hidden="true" />
                 </span>
             </button>

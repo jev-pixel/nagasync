@@ -33,7 +33,7 @@ class DocumentController extends Controller
             ->get()
             ->map(fn ($d) => $d->only([
                     'id', 'document_type', 'level', 'purpose', 'tracking_number', 'status',
-                    'remarks', 'issued_at', 'created_at', 'office', 'purpose_key', 'personal_info',
+                    'remarks', 'issued_at', 'created_at', 'updated_at', 'office', 'purpose_key', 'personal_info',
                     // City Hall fee assessment and counter release
                     'fee_total', 'fee_breakdown', 'released_at', 'official_receipt_no',
                 ]) + [
@@ -180,7 +180,7 @@ class DocumentController extends Controller
         $storedPaths = [];
 
         try {
-            DB::transaction(function () use ($user, $data, $requirements, $linked, $hasFile, $request, $fees, $purposeKey, $personalInfo, &$storedPaths) {
+            $doc = DB::transaction(function () use ($user, $data, $requirements, $linked, $hasFile, $request, $fees, $purposeKey, $personalInfo, &$storedPaths) {
                 $doc = $user->documentRequests()->create(
                     Arr::only($data, ['document_type', 'purpose']) + [
                         'purpose_key'     => $purposeKey,
@@ -220,6 +220,8 @@ class DocumentController extends Controller
                         ]);
                     }
                 }
+
+                return $doc;
             });
         } catch (\Throwable $e) {
             // Don't leave orphaned private files if the transaction rolled back.
@@ -227,7 +229,10 @@ class DocumentController extends Controller
             throw $e;
         }
 
-        return back()->with('success', 'Request submitted. Staff will review your documents.');
+        // The number is in the message too, so the popup can show it without any extra shared props
+        return back()
+            ->with('success', "Request submitted. Your tracking number is {$doc->tracking_number}. Staff will review your documents.")
+            ->with('tracking_number', $doc->tracking_number);
     }
 
     /**

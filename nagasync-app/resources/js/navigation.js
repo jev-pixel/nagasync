@@ -93,3 +93,22 @@ export function useNavigation() {
 
     return { items, pinned, more, tabs, isActive, verified };
 }
+
+// Sidebar sections shared by every shell (AuthenticatedLayout, CommandLayout).
+// Anything not listed falls into "More", so a new nav item can never disappear.
+export const NAV_SECTIONS = [
+    { label: 'Overview', keys: ['dashboard', 'command', 'guide', 'news'] },
+    { label: 'Operations', keys: ['queue', 'counter', 'residents', 'dispatch', 'emergency', 'payments', 'treasury'] },
+    { label: 'City & community', keys: ['documents', 'market', 'prices', 'polls', 'manage-polls', 'explore', 'mybiz', 'bizreview'] },
+];
+
+export function groupNav(list) {
+    const used = new Set();
+    const out = NAV_SECTIONS.map((s) => ({
+        label: s.label,
+        items: s.keys.map((k) => list.find((i) => i.key === k)).filter(Boolean).map((i) => (used.add(i.key), i)),
+    })).filter((s) => s.items.length);
+    const rest = list.filter((i) => !used.has(i.key));
+    if (rest.length) out.push({ label: 'More', items: rest });
+    return out;
+}

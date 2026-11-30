@@ -6,12 +6,14 @@
 import ConfirmDialog from '@/Components/ConfirmDialog.vue';
 import ContextPanel from '@/Components/ContextPanel.vue';
 import KpiCard from '@/Components/KpiCard.vue';
+import QrScanner from '@/Components/QrScanner.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { peso } from '@/utils/money';
+import { trackingFrom } from '@/utils/qr';
 import { useLiveData } from '@/utils/useLiveData';
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { ChevronRight, Search } from 'lucide-vue-next';
+import { ChevronRight, QrCode, Search } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
 
 const props = defineProps({ q: String, doc: Object, error: String, stats: Object, ready: Array });
@@ -20,9 +22,22 @@ const props = defineProps({ q: String, doc: Object, error: String, stats: Object
 useLiveData({ only: ['stats', 'ready'], interval: 15000 });
 
 const search = useForm({ q: props.q ?? '' });
-const find = (q = search.q) => {
-    search.q = q;
+// A tracking number, a scanned QR, or a pasted verification link.
+// A link is sent exactly as scanned: the server checks its signature, which is what catches a forged or
+// altered QR code. Only plain text is tidied up (stray spaces, lower case) before searching.
+const find = (input = search.q) => {
+    const raw = String(input ?? '').trim();
+    const isLink = /^https?:\/\//i.test(raw);
+    const q = isLink ? raw : (trackingFrom(raw) ?? raw);
+    search.q = trackingFrom(raw) ?? raw; // the box shows the short number, not a long signed link
     router.get(route('staff.index'), { q }, { preserveState: true, preserveScroll: true });
+};
+
+// Camera scanner: the QR's text goes straight into the search
+const scanning = ref(false);
+const onScanned = (text) => {
+    scanning.value = false;
+    find(text);
 };
 const closePanel = () => {
     search.q = '';
@@ -89,6 +104,10 @@ const badge = computed(() => STATE_BADGE[props.doc?.state] ?? ['pending', props.
                                placeholder="Scan the QR code or type the tracking number"
                                class="w-full rounded-xl border border-ns-mist py-2.5 pl-10 pr-3 text-sm focus:border-ns-violet focus:ring-ns-violet" />
                     </div>
+                    <button type="button" @click="scanning = true"
+                            class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-ns-violet ring-1 ring-ns-violet/40 hover:bg-ns-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-violet">
+                        <QrCode class="h-4 w-4" aria-hidden="true" /> Scan QR
+                    </button>
                     <button class="rounded-xl bg-ns-violet px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-violet focus-visible:ring-offset-2">Find</button>
                 </form>
                 <p v-if="error" role="alert" class="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{{ error }}</p>
@@ -190,6 +209,8 @@ const badge = computed(() => STATE_BADGE[props.doc?.state] ?? ['pending', props.
                 </template>
             </ContextPanel>
         </template>
+
+        <QrScanner v-if="scanning" @detect="onScanned" @close="scanning = false" />
 
         <ConfirmDialog :open="confirming" title="Release this document?" :message="confirmMessage"
                        confirm-label="Release" :busy="release.processing"

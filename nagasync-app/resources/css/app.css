@@ -7,7 +7,7 @@
 }
 
 @layer components {
-    /* Active rail item: same colour as the page, with concave corners that "cut out" of the rail */
+    /* ── Citizen shell (unchanged) ─────────────────────────────────────────────── */
     .ns-notch { position: relative; background: theme('colors.ns.canvas'); border-radius: 9999px 0 0 9999px; }
     .ns-notch::before, .ns-notch::after { content: ''; position: absolute; right: 0; width: 20px; height: 20px; pointer-events: none; }
     .ns-notch::before { top: -20px; border-bottom-right-radius: 20px; box-shadow: 0 10px 0 0 theme('colors.ns.canvas'); }
@@ -15,4 +15,248 @@
 
     .scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }
     .scrollbar-none::-webkit-scrollbar { display: none; }
+
+    /* ── Command theme building blocks (only meaningful inside data-theme="command") ── */
+    .cc-root {
+        background:
+            radial-gradient(48rem 26rem at 92% -6%, rgba(255, 255, 255, .14), transparent 62%),
+            linear-gradient(135deg, #003594 0%, #0a5cc0 32%, #0090d8 66%, #00d0ff 100%);
+        background-attachment: fixed;
+    }
+
+    /* Elevated surface: used for cards, sidebar, panels */
+    .cc-card {
+        background: linear-gradient(180deg, var(--cc-surface-2) 0%, var(--cc-surface) 100%);
+        border: 1px solid var(--cc-line);
+        border-radius: 1rem;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), 0 12px 28px -16px rgba(0, 0, 0, .7);
+    }
+    .cc-card-hover { transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+    .cc-card-hover:hover { transform: translateY(-1px); border-color: var(--cc-line-strong); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 18px 34px -18px rgba(0, 0, 0, .8); }
+
+    /* Frosted bars (top bar, mobile nav, palette) */
+    .cc-glass {
+        background: rgba(3, 22, 66, .66);
+        -webkit-backdrop-filter: blur(16px) saturate(140%);
+        backdrop-filter: blur(16px) saturate(140%);
+        border-color: var(--cc-line);
+    }
+
+    .cc-label { font-size: .6875rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--cc-faint); }
+    .cc-num { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1, 'cv11' 1; letter-spacing: -.02em; }
+    .cc-divider { height: 1px; background: var(--cc-line); }
+
+    .cc-search {
+        display: flex; align-items: center; gap: .75rem; width: 100%; height: 2.75rem; padding: 0 .9rem;
+        border-radius: .85rem; border: 1px solid var(--cc-line-strong);
+        background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .03));
+        color: var(--cc-muted); font-size: .875rem; text-align: left;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+        transition: border-color .15s, background-color .15s, box-shadow .15s;
+    }
+    .cc-search:hover { border-color: rgba(86, 197, 133, .5); box-shadow: 0 0 0 4px rgba(86, 197, 133, .08); }
+
+    .cc-kbd { border: 1px solid var(--cc-line-strong); border-radius: .4rem; padding: .1rem .4rem; font-size: .625rem; font-weight: 600; color: var(--cc-muted); background: rgba(255, 255, 255, .04); }
+
+    .cc-nav {
+        position: relative; display: flex; align-items: center; gap: .75rem; height: 2.75rem; padding: 0 .85rem;
+        border-radius: .8rem; font-size: .875rem; font-weight: 500; color: var(--cc-muted);
+        transition: background-color .15s, color .15s;
+    }
+    .cc-nav:hover { background: rgba(255, 255, 255, .05); color: var(--cc-text); }
+    .cc-nav[aria-current='page'] {
+        color: #fff;
+        background: linear-gradient(90deg, rgba(86, 197, 133, .16), rgba(42, 125, 107, .10));
+        box-shadow: inset 0 0 0 1px rgba(86, 197, 133, .18);
+    }
+    .cc-nav[aria-current='page']::before {
+        content: ''; position: absolute; left: -.5rem; top: .65rem; bottom: .65rem; width: 3px; border-radius: 3px;
+        background: var(--cc-accent); box-shadow: 0 0 12px var(--cc-accent);
+    }
+
+    .cc-row { display: flex; align-items: center; gap: .75rem; padding: .65rem .8rem; border-radius: .75rem; font-size: .875rem; color: var(--cc-text); }
+    .cc-row[aria-selected='true'] { background: rgba(86, 197, 133, .12); box-shadow: inset 0 0 0 1px rgba(86, 197, 133, .25); }
+
+    .cc-btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: .5rem; height: 2.5rem; padding: 0 1rem;
+        border-radius: .75rem; font-size: .875rem; font-weight: 600; transition: transform .1s, filter .15s, background-color .15s;
+    }
+    .cc-btn:active { transform: scale(.97); }
+    .cc-btn-primary { color: var(--cc-accent-ink); background: linear-gradient(90deg, #56c585, #a8d26b 60%, #eadc55); box-shadow: 0 8px 20px -10px rgba(86, 197, 133, .8); }
+    .cc-btn-primary:hover { filter: brightness(1.06); }
+    .cc-btn-ghost { color: var(--cc-text); background: rgba(255, 255, 255, .05); border: 1px solid var(--cc-line-strong); }
+    .cc-btn-ghost:hover { background: rgba(255, 255, 255, .09); }
+
+    .cc-chip { display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .65rem; border-radius: 9999px; font-size: .75rem; font-weight: 600; border: 1px solid var(--cc-line-strong); background: rgba(255, 255, 255, .04); color: var(--cc-muted); }
+
+    .cc-badge { display: inline-flex; min-width: 1.25rem; height: 1.25rem; align-items: center; justify-content: center; padding: 0 .35rem; border-radius: 9999px; font-size: .6875rem; font-weight: 700; background: var(--cc-crit); color: #1a0505; }
+
+    /* KPI tile: a thin tone-coloured line on top carries the status */
+    .cc-kpi { position: relative; overflow: hidden; }
+    .cc-kpi::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 2px; background: linear-gradient(90deg, var(--tone, var(--cc-accent)), transparent 85%); opacity: .9; }
+
+    .cc-page-header .cc-label { color: rgba(255, 255, 255, .82); }
+    .cc-page-header { text-shadow: 0 1px 14px rgba(0, 24, 80, .45); }
+    .cc-page-header :where(h1, h2) { font-size: 1.5rem; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; color: var(--cc-text); }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .cc-pulse { animation: cc-pulse 2s ease-in-out infinite; }
+    }
+    @keyframes cc-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, .55); } 50% { box-shadow: 0 0 0 6px rgba(52, 211, 153, 0); } }
 }
+
+/* ── Command theme tokens ────────────────────────────────────────────────────────
+   Unlayered on purpose: these must win over Tailwind utilities used by older pages. */
+[data-theme='command'] {
+    --cc-bg: #003594;
+    --cc-surface: #08193d;
+    --cc-surface-2: #0c2352;
+    --cc-surface-3: #12306b;
+    --cc-line: rgba(255, 255, 255, .12);
+    --cc-line-strong: rgba(255, 255, 255, .22);
+    --cc-text: #eef4ff;
+    --cc-muted: #adbcdc;
+    --cc-faint: #8a9dc6;
+    --cc-accent: #56c585;
+    --cc-accent-ink: #052414;
+    --cc-violet: #2a7d6b;
+    --cc-deep: #0e3a50;
+    --cc-sun: #eadc55;
+    --cc-grad: linear-gradient(90deg, #0e3a50 0%, #2a7d6b 28%, #56c585 58%, #a8d26b 80%, #eadc55 100%);
+    --cc-brand: #ffa51f;
+    --cc-ok: #34d399;
+    --cc-warn: #fbbf24;
+    --cc-crit: #f87171;
+    --cc-info: #38bdf8;
+
+    color-scheme: dark;
+    color: var(--cc-text);
+    font-family: 'Inter', 'Figtree', ui-sans-serif, system-ui, sans-serif;
+    font-feature-settings: 'cv11' 1, 'ss01' 1;
+}
+body:has([data-theme='command']) { background: #0a5cc0; }
+
+/* Preflight gives every border a light grey; inside the command frame make them hairlines.
+   :where() keeps specificity at zero so explicit border colours still win. */
+:where([data-theme='command']) *,
+:where([data-theme='command']) ::before,
+:where([data-theme='command']) ::after { border-color: var(--cc-line); }
+
+[data-theme='command'] :focus-visible { outline: 2px solid var(--cc-accent); outline-offset: 2px; }
+[data-theme='command'] ::selection { background: rgba(86, 197, 133, .3); }
+[data-theme='command'] * { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .18) transparent; }
+
+/* Form controls */
+[data-theme='command'] input:not([type='checkbox']):not([type='radio']):not([type='file']),
+[data-theme='command'] textarea,
+[data-theme='command'] select {
+    background-color: rgba(255, 255, 255, .04);
+    border-color: var(--cc-line-strong);
+    color: var(--cc-text);
+}
+[data-theme='command'] input::placeholder,
+[data-theme='command'] textarea::placeholder { color: var(--cc-faint); }
+[data-theme='command'] input:focus,
+[data-theme='command'] textarea:focus,
+[data-theme='command'] select:focus { border-color: var(--cc-accent); --tw-ring-color: rgba(86, 197, 133, .35); }
+[data-theme='command'] select option { background: var(--cc-surface-2); color: var(--cc-text); }
+
+/* ── Compatibility layer ─────────────────────────────────────────────────────────
+   Existing pages (document queue, residents, ledger, dispatch…) still use light
+   Tailwind classes. Inside the command frame they are re-mapped to the dark tokens,
+   so each page can be moved onto CommandLayout by changing one import. Once a page
+   is rebuilt with cc-* classes its entries here can be deleted. */
+[data-theme='command'] .bg-white { background-color: var(--cc-surface); }
+[data-theme='command'] .bg-gray-50,
+[data-theme='command'] .hover\:bg-gray-50:hover { background-color: var(--cc-surface-2); }
+[data-theme='command'] .bg-gray-100,
+[data-theme='command'] .bg-gray-200 { background-color: var(--cc-surface-3); }
+[data-theme='command'] .hover\:bg-gray-100:hover { background-color: rgba(255, 255, 255, .06); }
+[data-theme='command'] .text-gray-900,
+[data-theme='command'] .text-gray-800,
+[data-theme='command'] .text-\[\#1B1340\] { color: var(--cc-text); }
+[data-theme='command'] .text-gray-700,
+[data-theme='command'] .text-gray-600,
+[data-theme='command'] .text-gray-500 { color: var(--cc-muted); }
+[data-theme='command'] .text-gray-400 { color: var(--cc-faint); }
+[data-theme='command'] .text-\[\#3D2470\] { color: #9be3bd; }
+[data-theme='command'] .bg-\[\#F1E8F6\] { background-color: rgba(42, 125, 107, .13); }
+[data-theme='command'] .hover\:bg-\[\#F1E8F6\]:hover,
+[data-theme='command'] .hover\:bg-\[\#E5D6EE\]:hover { background-color: rgba(42, 125, 107, .22); }
+[data-theme='command'] .bg-\[\#3D2470\] { background-color: #2a7d6b; }
+[data-theme='command'] .ring-black\/5 { --tw-ring-color: var(--cc-line); }
+[data-theme='command'] .border-gray-300,
+[data-theme='command'] .border-gray-200 { border-color: var(--cc-line-strong); }
+[data-theme='command'] .ring-gray-200,
+[data-theme='command'] .ring-gray-300 { --tw-ring-color: var(--cc-line-strong); }
+[data-theme='command'] .shadow-sm,
+[data-theme='command'] .shadow { box-shadow: 0 10px 24px -16px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .04); }
+
+/* Status tints: pastel fills become translucent tones with readable text */
+[data-theme='command'] .bg-amber-50, [data-theme='command'] .bg-amber-100 { background-color: rgba(251, 191, 36, .13); }
+[data-theme='command'] .text-amber-600, [data-theme='command'] .text-amber-700, [data-theme='command'] .text-amber-800, [data-theme='command'] .text-amber-900 { color: #fcd34d; }
+[data-theme='command'] .ring-amber-200, [data-theme='command'] .ring-amber-300, [data-theme='command'] .border-amber-200, [data-theme='command'] .border-amber-300 { --tw-ring-color: rgba(251, 191, 36, .3); border-color: rgba(251, 191, 36, .3); }
+
+[data-theme='command'] .bg-emerald-50, [data-theme='command'] .bg-emerald-100 { background-color: rgba(52, 211, 153, .13); }
+[data-theme='command'] .text-emerald-600, [data-theme='command'] .text-emerald-700, [data-theme='command'] .text-emerald-800 { color: #6ee7b7; }
+[data-theme='command'] .ring-emerald-200 { --tw-ring-color: rgba(52, 211, 153, .3); }
+
+[data-theme='command'] .bg-red-50, [data-theme='command'] .bg-red-100 { background-color: rgba(248, 113, 113, .13); }
+[data-theme='command'] .text-red-600, [data-theme='command'] .text-red-700, [data-theme='command'] .text-red-800 { color: #fca5a5; }
+[data-theme='command'] .ring-red-200, [data-theme='command'] .ring-red-300 { --tw-ring-color: rgba(248, 113, 113, .35); }
+
+[data-theme='command'] .bg-sky-100, [data-theme='command'] .bg-blue-100 { background-color: rgba(56, 189, 248, .13); }
+[data-theme='command'] .text-sky-600, [data-theme='command'] .text-sky-800, [data-theme='command'] .text-blue-800 { color: #7dd3fc; }
+
+[data-theme='command'] .bg-orange-100 { background-color: rgba(251, 146, 60, .14); }
+[data-theme='command'] .text-orange-700, [data-theme='command'] .text-orange-800 { color: #fdba74; }
+
+[data-theme='command'] .bg-teal-100 { background-color: rgba(45, 212, 191, .13); }
+[data-theme='command'] .text-teal-800 { color: #5eead4; }
+
+/* ── Whole-app compatibility: citizen pages use ns-*, slate and indigo classes ───────── */
+[data-theme='command'] .text-ns-ink,
+[data-theme='command'] .text-slate-900,
+[data-theme='command'] .text-slate-800,
+[data-theme='command'] .text-indigo-950 { color: var(--cc-text); }
+[data-theme='command'] .text-slate-700,
+[data-theme='command'] .text-slate-600,
+[data-theme='command'] .text-slate-500 { color: var(--cc-muted); }
+[data-theme='command'] .text-slate-400 { color: var(--cc-faint); }
+[data-theme='command'] .text-ns-navy { color: #9be3bd; }
+[data-theme='command'] .text-ns-violet,
+[data-theme='command'] .text-indigo-700,
+[data-theme='command'] .text-indigo-800 { color: var(--cc-accent); }
+/* Dark ink stays dark when it sits on the bright brand fills */
+[data-theme='command'] .bg-ns-orange.text-ns-ink,
+[data-theme='command'] .bg-ns-teal.text-ns-ink,
+[data-theme='command'] .from-ns-orange.text-ns-ink { color: #1e1b3a; }
+
+[data-theme='command'] .bg-ns-mist,
+[data-theme='command'] .bg-slate-100 { background-color: var(--cc-surface-3); }
+[data-theme='command'] .bg-slate-50 { background-color: var(--cc-surface-2); }
+[data-theme='command'] .hover\:bg-ns-mist:hover,
+[data-theme='command'] .focus\:bg-ns-mist:focus,
+[data-theme='command'] .hover\:bg-ns-mist\/50:hover { background-color: rgba(255, 255, 255, .06); }
+[data-theme='command'] .bg-ns-navy { background-color: #0a2a66; }
+[data-theme='command'] .ring-ns-canvas { --tw-ring-color: var(--cc-bg); }
+[data-theme='command'] .shadow-card { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), 0 12px 28px -16px rgba(0, 0, 0, .7); }
+
+[data-theme='command'] .border-ns-mist,
+[data-theme='command'] .border-slate-100 { border-color: var(--cc-line); }
+[data-theme='command'] .border-slate-200,
+[data-theme='command'] .border-slate-300 { border-color: var(--cc-line-strong); }
+[data-theme='command'] .divide-ns-mist > :not([hidden]) ~ :not([hidden]) { border-color: var(--cc-line); }
+
+/* Polls page (indigo) */
+[data-theme='command'] .bg-indigo-50 { background-color: rgba(86, 197, 133, .12); }
+[data-theme='command'] .border-indigo-600 { border-color: var(--cc-accent); }
+[data-theme='command'] .hover\:border-indigo-300:hover { border-color: rgba(86, 197, 133, .5); }
+[data-theme='command'] .bg-indigo-600,
+[data-theme='command'] .bg-indigo-700 { background-color: #2a7d6b; }
+[data-theme='command'] .hover\:bg-indigo-800:hover { background-color: #236a5b; }
+[data-theme='command'] .bg-indigo-300 { background-color: rgba(86, 197, 133, .45); }
+[data-theme='command'] .bg-indigo-950 { background-color: #082a63; }
+
+/* Empty-state placeholders have a dashed border but no fill; give them a panel so text stays readable on the gradient */
+[data-theme='command'] .border-dashed { background-color: rgba(3, 22, 66, .6); }

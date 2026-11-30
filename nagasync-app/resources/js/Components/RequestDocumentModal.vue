@@ -18,8 +18,10 @@ const props = defineProps({
     open: { type: Boolean, default: false },
     data: { type: Object, required: true }, // the same payload RequestDocumentForm takes
     type: { type: String, default: null }, // document type to start on
+    resumeFor: { type: String, default: null }, // request that needs this one (prerequisite flow)
+    showTrackLink: { type: Boolean, default: true }, // hide it on the page that already is the tracker
 });
-const emit = defineEmits(['close']);
+const emit = defineEmits(['close', 'submitted']);
 
 const dialog = ref(null);
 const doneEl = ref(null);
@@ -63,6 +65,10 @@ function requestClose() {
     }
     emit('close');
 }
+function onSubmitted(result) {
+    done.value = result;
+    emit('submitted', result);
+}
 function discard() {
     discarding.value = false;
     emit('close');
@@ -101,7 +107,7 @@ function trap(e) {
                         enter-to-class="translate-y-0 opacity-100 sm:scale-100">
                 <div ref="dialog" role="dialog" aria-modal="true" aria-labelledby="request-modal-title" tabindex="-1"
                      class="relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl focus:outline-none sm:max-w-2xl sm:rounded-3xl"
-                     @keydown="trap">
+                     @keydown="trap" @scroll.passive="$event.currentTarget.scrollTop = 0">
                     <header class="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-5 py-3">
                         <h2 id="request-modal-title" class="text-lg font-extrabold text-[#3D2470]">
                             {{ done ? 'Request sent' : 'Request a document' }}
@@ -112,21 +118,27 @@ function trap(e) {
                         </button>
                     </header>
 
-                    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">
+                    <!-- `relative` matters: the form hides its file inputs with position:absolute (sr-only). Without it they are
+                         placed against the dialog frame, escape this scroll area, and focusing one scrolls the whole frame
+                         (header gone, blank space below). -->
+                    <div class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">
                         <!-- Sent -->
                         <div v-if="done" ref="doneEl" role="status" tabindex="-1" class="py-6 text-center focus:outline-none">
                             <BadgeCheck class="mx-auto h-12 w-12 text-emerald-500" aria-hidden="true" />
                             <h3 class="mt-4 text-xl font-extrabold text-[#3D2470]">Request submitted!</h3>
                             <p class="mx-auto mt-2 max-w-sm text-sm text-gray-600">
-                                Staff will check your documents. Follow its progress under <strong>My requests</strong> and keep your tracking number.
+                                Staff will check your documents. Follow its progress under <strong>Activity</strong> and keep your tracking number.
+                            </p>
+                            <p v-if="done.trackingNumber" class="mx-auto mt-3 max-w-sm rounded-2xl bg-[#F1E8F6] p-3 text-sm text-[#3D2470]">
+                                Tracking number<br><strong class="font-mono text-base tracking-wide">{{ done.trackingNumber }}</strong>
                             </p>
                             <p v-if="done.resumeFor" class="mx-auto mt-3 max-w-sm rounded-2xl bg-sky-50 p-3 text-sm text-sky-900">
                                 Once it is approved, come back and continue your <strong>{{ done.resumeFor }}</strong>.
                             </p>
                             <div class="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
-                                <Link :href="route('documents.index')"
+                                <Link v-if="showTrackLink" :href="route('documents.index')"
                                       class="inline-flex items-center justify-center rounded-2xl bg-[#F04A2B] px-6 py-3 font-bold text-white shadow hover:bg-[#D93C1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F04A2B] focus-visible:ring-offset-2">
-                                    Track in My requests
+                                    Track in Activity
                                 </Link>
                                 <button type="button" @click="emit('close')"
                                         class="inline-flex items-center justify-center rounded-2xl px-6 py-3 font-bold text-[#3D2470] ring-1 ring-[#3D2470]/30 hover:bg-[#F1E8F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3D2470]">
@@ -136,7 +148,7 @@ function trap(e) {
                         </div>
 
                         <RequestDocumentForm v-else :key="formKey" ref="formRef" embedded :data="data" :initial-type="type"
-                                             @submitted="done = $event" />
+                                             :initial-resume-for="resumeFor" @submitted="onSubmitted" />
                     </div>
                 </div>
             </Transition>

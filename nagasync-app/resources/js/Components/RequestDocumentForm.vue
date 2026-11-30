@@ -13,13 +13,14 @@
 import CameraCapture from '@/Components/CameraCapture.vue';
 import PurposeStep from '@/Components/PurposeStep.vue';
 import { bringFor, checkFile, hintFor, isCamera, isIssued } from '@/utils/documentForm';
-import { useForm } from '@inertiajs/vue3';
+import { useForm, usePage } from '@inertiajs/vue3';
 import { BadgeCheck, Building2, Check, ClipboardCheck, FileText, Landmark, Link2, Paperclip, Send } from 'lucide-vue-next';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 
 const props = defineProps({
     data: { type: Object, required: true },
     initialType: { type: String, default: null },
+    initialResumeFor: { type: String, default: null }, // the request that needs this one (shows the banner from the start)
     embedded: { type: Boolean, default: false },
 });
 const emit = defineEmits(['submitted']);
@@ -39,7 +40,7 @@ const isCityType = (t) => (groups.value.city ?? []).includes(t);
 const root = ref(null);
 const tab = ref(isCityType(props.initialType) ? 'city' : 'barangay'); // 'barangay' | 'city'
 const form = useForm({ document_type: '', purpose: '', purpose_key: null, personal_info: {}, files: {}, links: {} });
-const resumeFor = ref(null); // city type the resident started from, when they came here for a prerequisite
+const resumeFor = ref(props.initialResumeFor); // type the resident started from, when they came here for a prerequisite
 const uploadKey = ref(0); // bump to clear the <input type="file"> elements
 const fileErrors = ref({}); // client-side errors keyed by requirement id
 
@@ -193,7 +194,10 @@ const submit = () => form.post(route('documents.store'), {
     forceFormData: true,
     preserveScroll: true,
     onSuccess: () => {
-        const result = { type: form.document_type, resumeFor: resumeFor.value };
+        // The server flashes the tracking number (also written inside the success message)
+        const flash = usePage().props.flash ?? {};
+        const trackingNumber = flash.tracking_number ?? String(flash.success ?? '').match(/NS-[A-Z0-9-]+/)?.[0] ?? null;
+        const result = { type: form.document_type, resumeFor: resumeFor.value, trackingNumber };
         form.reset();
         resumeFor.value = null;
         fileErrors.value = {};
@@ -415,7 +419,7 @@ defineExpose({ requestNow, dirty });
         </div>
 
         <!-- Submit (sticks to the bottom of the popup so it is always in reach) -->
-        <div :class="['flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-5', embedded ? 'sticky bottom-0 z-10 -mx-5 -mb-5 bg-white px-5 pb-4 pt-3' : '']">
+        <div :class="['flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-5', embedded ? 'sticky -bottom-5 z-10 -mx-5 -mb-5 bg-white px-5 pb-4 pt-3' : '']">
             <button :disabled="form.processing || !canSubmit"
                     class="inline-flex items-center gap-2 rounded-2xl bg-[#F04A2B] px-6 py-3 font-bold text-white shadow transition hover:bg-[#D93C1E] disabled:cursor-not-allowed disabled:opacity-40">
                 <Send class="h-4 w-4" aria-hidden="true" />
