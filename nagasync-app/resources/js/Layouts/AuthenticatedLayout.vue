@@ -67,7 +67,13 @@ onUnmounted(() => mql?.removeEventListener('change', sync));
     </CommandLayout>
 
     <!-- CITIZEN and MDRRMO: the existing layout, unchanged (MDRRMO joins the command frame once Dispatch is restyled) -->
-    <div v-else class="min-h-screen">
+    <div v-else class="relative isolate min-h-screen">
+        <!-- Soft gradient glow behind the page (decorative, sits under all content) -->
+        <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+            <div class="absolute -left-24 -top-28 h-96 w-96 rounded-full bg-[#7C3AAE]/15 blur-3xl"></div>
+            <div class="absolute right-0 top-1/3 h-80 w-80 rounded-full bg-[#FF2B1F]/10 blur-3xl"></div>
+            <div class="absolute -bottom-32 left-1/4 h-96 w-96 rounded-full bg-[#FDAB4B]/15 blur-3xl"></div>
+        </div>
         <a href="#main" class="sr-only z-[60] rounded-full bg-white px-4 py-2 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
 
         <SidebarNav />
@@ -77,12 +83,13 @@ onUnmounted(() => mql?.removeEventListener('change', sync));
         <!-- Mobile: compact gradient banner.
              Home: greeting + search. Inner pages: back arrow + title, then the page's own
              `mobile-extra` slot (e.g. a calendar) or, if the page has none, the search bar. -->
-        <div v-if="isMobile" class="relative isolate overflow-hidden rounded-b-2xl bg-ns-navy px-3 pb-3 pt-3 text-white shadow-card">
+        <div v-if="isMobile" class="relative isolate overflow-hidden rounded-b-3xl bg-ns-navy px-3 pb-4 pt-3 text-white shadow-[0_18px_40px_-18px_rgba(124,58,174,0.7)]">
             <!-- Porta Mariae photo under a navy-to-violet wash (keeps the text readable) -->
             <img src="/images/naga/porta-mariae.webp" alt="" aria-hidden="true" fetchpriority="high"
                  class="absolute inset-0 -z-20 h-full w-full object-cover object-center" />
-            <div class="absolute inset-0 -z-10 bg-gradient-to-br from-ns-navy/95 via-ns-navy/75 to-ns-violet/60" aria-hidden="true"></div>
-            <div class="absolute inset-0 -z-10 bg-gradient-to-t from-ns-navy/50 via-transparent to-transparent" aria-hidden="true"></div>
+            <div class="absolute inset-0 -z-10 bg-[linear-gradient(135deg,rgba(40,22,90,0.92)_0%,rgba(124,58,174,0.78)_45%,rgba(255,43,31,0.62)_80%,rgba(253,171,75,0.7)_100%)]" aria-hidden="true"></div>
+            <div class="absolute inset-0 -z-10 bg-gradient-to-t from-ns-navy/45 via-transparent to-transparent" aria-hidden="true"></div>
+            <div class="absolute inset-x-0 bottom-0 h-[3px] bg-[linear-gradient(90deg,#7C3AAE_0%,#FF2B1F_55%,#FDAB4B_100%)]" aria-hidden="true"></div>
 
             <template v-if="isHome">
                 <div class="pb-3 pt-6">
@@ -95,7 +102,7 @@ onUnmounted(() => mql?.removeEventListener('change', sync));
             <template v-else>
                 <div class="flex items-center gap-2 pb-2">
                     <button type="button" aria-label="Go back" @click="back"
-                            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25 backdrop-blur transition hover:bg-white/25 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none">
                         <ArrowLeft class="h-5 w-5" aria-hidden="true" />
                     </button>
                     <h1 class="min-w-0 flex-1 truncate text-lg font-bold"><slot name="header" /></h1>
@@ -107,11 +114,12 @@ onUnmounted(() => mql?.removeEventListener('change', sync));
         </div>
 
         <!-- Desktop / tablet header -->
-        <header v-else class="sticky top-0 z-30 border-b border-ns-mist bg-white/90 px-4 py-3 backdrop-blur sm:px-6 md:ml-20">
+        <header v-else class="sticky top-0 z-30 bg-white/80 px-4 py-3 backdrop-blur-xl sm:px-6 md:ml-20">
+            <div class="absolute inset-x-0 bottom-0 h-[2px] bg-[linear-gradient(90deg,#7C3AAE_0%,#FF2B1F_55%,#FDAB4B_100%)] opacity-80" aria-hidden="true"></div>
             <div class="flex flex-wrap items-center gap-3">
                 <div class="min-w-0 flex-1">
-                    <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-500">NagaSync · {{ roleLabel }}</p>
-                    <div class="text-xl font-bold leading-tight"><slot name="header" /></div>
+                    <p class="bg-[linear-gradient(100deg,#7C3AAE_0%,#FF2B1F_100%)] bg-clip-text text-[11px] font-bold uppercase tracking-widest text-transparent">NagaSync · {{ roleLabel }}</p>
+                    <div class="text-xl font-extrabold leading-tight tracking-tight"><slot name="header" /></div>
                 </div>
 
                 <GlobalSearch class="w-72" />
@@ -119,7 +127,7 @@ onUnmounted(() => mql?.removeEventListener('change', sync));
                 <Dropdown align="right" width="48">
                     <template #trigger>
                         <button type="button" aria-label="Account menu"
-                                class="flex h-11 w-11 items-center justify-center rounded-xl bg-ns-navy text-sm font-bold text-white shadow-card transition hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-violet focus-visible:ring-offset-2 motion-reduce:transition-none">
+                                class="flex h-11 w-11 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#3D2470_0%,#7C3AAE_55%,#FF2B1F_100%)] text-sm font-bold text-white shadow-[0_8px_20px_-8px_rgba(124,58,174,0.7)] ring-2 ring-white transition hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-violet focus-visible:ring-offset-2 motion-reduce:transition-none">
                             {{ initials }}
                         </button>
                     </template>
